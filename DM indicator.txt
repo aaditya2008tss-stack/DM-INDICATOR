@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Transit Indicator — D-Indicator (Delhi) & M-Indicator (Mumbai)</title>
+
+  <!-- PWA Metadata & Manifest -->
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Transit Indicator">
+  <meta name="description" content="All-in-one Delhi Metro (D-Indicator) & Mumbai Local (M-Indicator) route finder, cheapest fare calculator, first & last train timings, and 24x7 women safety helplines.">
+
+  <!-- Embedded Web Manifest for instant PWA installation -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Transit%20Indicator%20-%20Delhi%20%26%20Mumbai%22%2C%22short_name%22%3A%22Transit%20Ind.%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22description%22%3A%22Unified%20Delhi%20Metro%20%26%20Mumbai%20Local%20Route%2C%20Fare%20%26%20Safety%20App%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fplacehold.co%2F192x192%2F0f172a%2F38bdf8%3Ftext%3DD%2526M%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fplacehold.co%2F512x512%2F0f172a%2F38bdf8%3Ftext%3DD%2526M%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .safe-bottom-padding {
+      padding-bottom: 5.5rem;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900 safe-bottom-padding transition-colors duration-200">
+
+  <!-- Toast Notification Box (Replaces alert) -->
+  <div id="toastBox" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold shadow-xl border border-slate-700 flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMessage">Copied!</span>
+  </div>
+
+  <!-- Sticky Top App Header + Prominent City Switcher -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-3 pb-2.5 space-y-2.5">
+      
+      <!-- Top Bar: Brand Identity + Install / Theme / Emergency -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="brandLogoBox" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-yellow-500 to-rose-600 flex items-center justify-center text-white shadow-md shrink-0 transition-all duration-300">
+            <i data-lucide="train-front" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="appBrandTitle" class="font-extrabold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg">D-Indicator</span>
+              <span id="appBrandBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 uppercase tracking-wide">DMRC</span>
+            </div>
+            <p id="appBrandSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-none">Delhi Metro Route & Safety</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Install PWA Button -->
+          <button 
+            id="installPwaBtn" 
+            class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1 shadow-sm active:scale-95"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Install</span>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button 
+            onclick="toggleDarkMode()"
+            class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95"
+            title="Toggle Dark / Light Mode"
+          >
+            <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4"></i>
+            <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 hidden text-amber-400"></i>
+          </button>
+
+          <!-- Quick Women Safety Button -->
+          <button 
+            onclick="switchTab('safety')"
+            class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/70 hover:bg-rose-100 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition flex items-center gap-1 active:scale-95"
+            title="Women Safety Helplines"
+          >
+            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 dark:text-rose-400"></i>
+            <span id="headerHelplineBadge">1091</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PROMINENT CITY SWITCHER PILL -->
+      <div class="bg-slate-100 dark:bg-slate-800/90 p-1 rounded-2xl grid grid-cols-2 gap-1 border border-slate-200/80 dark:border-slate-700/80">
+        <button 
+          id="cityBtnDelhi"
+          onclick="switchCity('delhi')"
+          class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-yellow-500 ring-2 ring-blue-500/30"></span>
+          <span>Delhi Metro (D-Indicator)</span>
+        </button>
+
+        <button 
+          id="cityBtnMumbai"
+          onclick="switchCity('mumbai')"
+          class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-red-500/30"></span>
+          <span>Mumbai Local (M-Indicator)</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- VIEW 1: ROUTE CALCULATOR & PLANNER (DEFAULT) -->
+    <div id="viewRoute" class="space-y-6">
+
+      <!-- Plan Journey Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
+        <div class="relative z-10 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="plannerHeading" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="compass" class="w-4 h-4 text-blue-600"></i> Plan Delhi Metro Journey
+            </h2>
+            <span class="text-xs text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">Fastest vs Cheapest</span>
+          </div>
+
+          <!-- Input fields with swap button -->
+          <div class="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-3 items-center">
+            <!-- From Station -->
+            <div class="relative">
+              <label for="fromStationInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900"></span> From Station (Source)
+              </label>
+              <div class="relative">
+                <input 
+                  id="fromStationInput"
+                  type="text" 
+                  placeholder="Type or select station..."
+                  autocomplete="off"
+                  class="w-full pl-10 pr-8 py-3 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 dark:text-white font-semibold text-sm outline-none transition"
+                >
+                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                <button type="button" onclick="clearInput('from')" class="absolute right-2.5 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5" title="Clear">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <ul id="fromSuggestions" class="hidden absolute top-full left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-sm font-medium"></ul>
+            </div>
+
+            <!-- Swap Button -->
+            <div class="flex justify-center md:pt-6">
+              <button 
+                id="swapBtn"
+                type="button" 
+                title="Swap From and To"
+                class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/50 hover:text-blue-600 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition shadow-sm active:scale-95"
+              >
+                <i data-lucide="arrow-left-right" class="w-4 h-4 hidden md:block"></i>
+                <i data-lucide="arrow-up-down" class="w-4 h-4 block md:hidden"></i>
+              </button>
+            </div>
+
+            <!-- To Station -->
+            <div class="relative">
+              <label for="toStationInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900"></span> To Station (Destination)
+              </label>
+              <div class="relative">
+                <input 
+                  id="toStationInput"
+                  type="text" 
+                  placeholder="Type or select station..."
+                  autocomplete="off"
+                  class="w-full pl-10 pr-8 py-3 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 dark:text-white font-semibold text-sm outline-none transition"
+                >
+                <i data-lucide="navigation" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                <button type="button" onclick="clearInput('to')" class="absolute right-2.5 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5" title="Clear">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <ul id="toSuggestions" class="hidden absolute top-full left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-sm font-medium"></ul>
+            </div>
+          </div>
+
+          <!-- Quick Hub Shortcuts -->
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i> <span id="hubLabel">Popular Interchange Hubs:</span>
+            </p>
+            <div class="flex flex-wrap gap-1.5" id="quickPills"></div>
+          </div>
+
+          <!-- Action Button -->
+          <div class="pt-1">
+            <button 
+              id="findRouteBtn"
+              class="w-full py-3.5 px-6 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-500 text-white font-bold text-sm transition-all shadow-md flex items-center justify-center gap-2 group active:scale-[0.99]"
+            >
+              <i data-lucide="search" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
+              <span>Find Fastest & Cheapest Route</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error / Alert Banner -->
+      <div id="errorBanner" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm flex items-start gap-3">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+        <div id="errorMessage" class="font-medium"></div>
+      </div>
+
+      <!-- Results Display Section -->
+      <section id="resultsSection" class="space-y-4 hidden">
+        <!-- Result Selector Tabs -->
+        <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="git-merge" class="w-4 h-4 text-blue-600"></i> Route Comparison
+          </h3>
+          <div class="inline-flex p-1 bg-slate-200/80 dark:bg-slate-800 rounded-xl text-xs font-bold">
+            <button id="tabFastest" onclick="selectRouteTab('fastest')" class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i> Fastest
+            </button>
+            <button id="tabCheapest" onclick="selectRouteTab('cheapest')" class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              <i data-lucide="indian-rupee" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i> Cheapest
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="cardFastestPreview" onclick="selectRouteTab('fastest')" class="cursor-pointer p-4 rounded-2xl border-2 transition-all bg-white dark:bg-slate-900 relative">
+            <div class="flex items-center justify-between mb-2">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">
+                <i data-lucide="zap" class="w-3 h-3"></i> Minimum Travel Time
+              </span>
+              <span class="text-xs font-extrabold text-slate-900 dark:text-white font-mono" id="previewFastestTime">-- mins</span>
+            </div>
+            <div class="flex justify-between items-baseline text-slate-600 dark:text-slate-400 text-xs">
+              <div>Stops: <span class="font-bold text-slate-900 dark:text-white" id="previewFastestStops">--</span></div>
+              <div>Change: <span class="font-bold text-slate-900 dark:text-white" id="previewFastestInterchanges">--</span></div>
+              <div>Fare: <span class="font-bold text-blue-600 dark:text-blue-400 font-mono text-sm" id="previewFastestFare">₹--</span></div>
+            </div>
+          </div>
+
+          <div id="cardCheapestPreview" onclick="selectRouteTab('cheapest')" class="cursor-pointer p-4 rounded-2xl border-2 transition-all bg-white dark:bg-slate-900 relative">
+            <div class="flex items-center justify-between mb-2">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <i data-lucide="tag" class="w-3 h-3"></i> Lowest Ticket Fare
+              </span>
+              <span class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 font-mono text-sm" id="previewCheapestFare">₹--</span>
+            </div>
+            <div class="flex justify-between items-baseline text-slate-600 dark:text-slate-400 text-xs">
+              <div>Stops: <span class="font-bold text-slate-900 dark:text-white" id="previewCheapestStops">--</span></div>
+              <div>Time: <span class="font-bold text-slate-900 dark:text-white font-mono" id="previewCheapestTime">-- mins</span></div>
+              <div>Change: <span class="font-bold text-slate-900 dark:text-white" id="previewCheapestInterchanges">--</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Directions Container -->
+        <div id="routeDetailContainer" class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6"></div>
+      </section>
+
+    </div>
+
+    <!-- VIEW 2: WOMEN SAFETY & EMERGENCY HELPLINES (DYNAMIC PER CITY) -->
+    <div id="viewSafety" class="hidden space-y-6">
+      <div class="bg-gradient-to-r from-rose-600 to-pink-600 rounded-3xl p-6 text-white shadow-lg shadow-rose-500/20">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h2 id="safetyHeroTitle" class="text-xl font-extrabold tracking-tight">Delhi Metro Women Safety</h2>
+            <p id="safetyHeroSubtitle" class="text-xs text-rose-100 font-medium">24x7 Direct Helplines & Emergency Response</p>
+          </div>
+        </div>
+        <p class="text-xs text-rose-50/95 leading-relaxed mt-2">
+          Tap any emergency number below to open your phone dialer immediately. Security staff and patrol squads operate round-the-clock across platforms and coaches.
+        </p>
+      </div>
+
+      <!-- Coach / Compartment Protocol Notice -->
+      <div id="safetyCoachNotice" class="bg-pink-50 dark:bg-pink-950/50 border border-pink-200 dark:border-pink-800 rounded-2xl p-4 sm:p-5 flex items-start gap-3"></div>
+
+      <!-- Emergency One-Tap Direct Dial Grid -->
+      <div id="safetyHelplinesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- In-Train Safety Tips -->
+      <div id="safetyTipsBox" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3"></div>
+    </div>
+
+    <!-- VIEW 3: FIRST & LAST TRAIN SCHEDULES (DYNAMIC PER CITY) -->
+    <div id="viewTimings" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div>
+          <h2 id="timingsTitle" class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="clock" class="w-5 h-5 text-blue-600"></i> First & Last Train Timetable
+          </h2>
+          <p id="timingsSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Official operational schedules across terminal corridors.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="timingsContainer"></div>
+
+        <div id="timingsNotes" class="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: FARE SLABS & GUIDE (DYNAMIC PER CITY) -->
+    <div id="viewFare" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div>
+          <h2 id="fareTitle" class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i> Official Tariff & Fare Structure
+          </h2>
+          <p id="fareSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Updated 2026 distance-based ticket slabs and passes.</p>
+        </div>
+
+        <div id="fareSlabsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center"></div>
+
+        <div id="fareNotesContainer" class="space-y-2 text-xs pt-2"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- App-Style Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-lg">
+    <div class="max-w-md mx-auto px-4 h-16 grid grid-cols-4 items-center text-center">
+      
+      <button onclick="switchTab('route')" id="navBtnRoute" class="flex flex-col items-center justify-center gap-1 text-blue-600 dark:text-blue-400 transition">
+        <i data-lucide="navigation-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Route</span>
+      </button>
+
+      <button onclick="switchTab('safety')" id="navBtnSafety" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-rose-600 transition">
+        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Safety / Help</span>
+      </button>
+
+      <button onclick="switchTab('timings')" id="navBtnTimings" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Timings</span>
+      </button>
+
+      <button onclick="switchTab('fare')" id="navBtnFare" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+        <i data-lucide="badge-percent" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Fare Chart</span>
+      </button>
+
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // CITY DATA REPOSITORIES: DELHI METRO (DMRC) & MUMBAI SUBURBAN (WR/CR/HR)
+    // =========================================================================
+
+    const CITY_CONFIG = {
+      delhi: {
+        brandTitle: 'D-Indicator',
+        brandBadge: 'DMRC',
+        brandSubtitle: 'Delhi Metro Route & Safety',
+        logoGradient: 'from-blue-600 via-yellow-500 to-rose-600',
+        primaryHelpline: '1091',
+        plannerHeading: 'Plan Delhi Metro Journey',
+        hubLabel: 'Popular Metro Interchanges:',
+        defaultFrom: 'Rajiv Chowk',
+        defaultTo: 'IGI Airport (Terminal 3)',
+        placeholderFrom: 'e.g. Rajiv Chowk, Hauz Khas, Noida...',
+        placeholderTo: 'e.g. IGI Airport, Kashmere Gate, Saket...',
+        stations: [
+          // Yellow Line
+          { id: 'SPB', name: 'Samaypur Badli', lines: ['YELLOW'] },
+          { id: 'AZP', name: 'Azadpur', lines: ['YELLOW', 'PINK'] },
+          { id: 'VSD', name: 'Vishwa Vidyalaya', lines: ['YELLOW'] },
+          { id: 'KTR', name: 'Kashmere Gate', lines: ['YELLOW', 'RED', 'VIOLET'] },
+          { id: 'CHNR', name: 'Chandni Chowk', lines: ['YELLOW'] },
+          { id: 'NDLS', name: 'New Delhi', lines: ['YELLOW', 'AIRPORT'] },
+          { id: 'RC', name: 'Rajiv Chowk', lines: ['YELLOW', 'BLUE'] },
+          { id: 'PATEL', name: 'Patel Chowk', lines: ['YELLOW'] },
+          { id: 'CS', name: 'Central Secretariat', lines: ['YELLOW', 'VIOLET'] },
+          { id: 'INA', name: 'Dilli Haat - INA', lines: ['YELLOW', 'PINK'] },
+          { id: 'AIIMS', name: 'AIIMS', lines: ['YELLOW'] },
+          { id: 'GF', name: 'Green Park', lines: ['YELLOW'] },
+          { id: 'HK', name: 'Hauz Khas', lines: ['YELLOW', 'MAGENTA'] },
+          { id: 'MALV', name: 'Malviya Nagar', lines: ['YELLOW'] },
+          { id: 'SAKET', name: 'Saket', lines: ['YELLOW'] },
+          { id: 'QUTAB', name: 'Qutab Minar', lines: ['YELLOW'] },
+          { id: 'MG_RD', name: 'MG Road', lines: ['YELLOW'] },
+          { id: 'MCCG', name: 'Millennium City Centre Gurugram', lines: ['YELLOW'] },
+          // Blue Line
+          { id: 'DW_21', name: 'Dwarka Sector 21', lines: ['BLUE', 'AIRPORT'] },
+          { id: 'JKP_W', name: 'Janakpuri West', lines: ['BLUE', 'MAGENTA'] },
+          { id: 'RG', name: 'Rajouri Garden', lines: ['BLUE', 'PINK'] },
+          { id: 'KAROL_B', name: 'Karol Bagh', lines: ['BLUE'] },
+          { id: 'MANDI', name: 'Mandi House', lines: ['BLUE', 'VIOLET'] },
+          { id: 'YAM_B', name: 'Yamuna Bank', lines: ['BLUE'] },
+          { id: 'AXR_D', name: 'Akshardham', lines: ['BLUE'] },
+          { id: 'MAYUR_1', name: 'Mayur Vihar-I', lines: ['BLUE', 'PINK'] },
+          { id: 'N_SEC_18', name: 'Noida Sector 18', lines: ['BLUE'] },
+          { id: 'BG', name: 'Botanical Garden', lines: ['BLUE', 'MAGENTA'] },
+          { id: 'N_CITY', name: 'Noida City Centre', lines: ['BLUE'] },
+          { id: 'N_ELEC', name: 'Noida Electronic City', lines: ['BLUE'] },
+          { id: 'ANAND_V', name: 'Anand Vihar ISBT', lines: ['BLUE', 'PINK'] },
+          { id: 'VAISHALI', name: 'Vaishali', lines: ['BLUE'] },
+          // Red Line
+          { id: 'RITHALA', name: 'Rithala', lines: ['RED'] },
+          { id: 'NSP', name: 'Netaji Subhash Place', lines: ['RED', 'PINK'] },
+          { id: 'IND_LOK', name: 'Inderlok', lines: ['RED'] },
+          { id: 'WELCOME', name: 'Welcome', lines: ['RED', 'PINK'] },
+          { id: 'DILSHAD', name: 'Dilshad Garden', lines: ['RED'] },
+          { id: 'SHAH_STHAL', name: 'Shaheed Sthal', lines: ['RED'] },
+          // Violet Line
+          { id: 'KHAN_MKT', name: 'Khan Market', lines: ['VIOLET'] },
+          { id: 'LAJPAT_N', name: 'Lajpat Nagar', lines: ['VIOLET', 'PINK'] },
+          { id: 'KALKAJI_M', name: 'Kalkaji Mandir', lines: ['VIOLET', 'MAGENTA'] },
+          { id: 'BADARPUR', name: 'Badarpur Border', lines: ['VIOLET'] },
+          { id: 'RNS_BALLABH', name: 'Raja Nahar Singh', lines: ['VIOLET'] },
+          // Magenta Line
+          { id: 'TERM_1_IGI', name: 'Terminal 1-IGI Airport', lines: ['MAGENTA'] },
+          { id: 'IIT', name: 'IIT Delhi', lines: ['MAGENTA'] },
+          { id: 'GREATER_K', name: 'Greater Kailash', lines: ['MAGENTA'] },
+          { id: 'JMI', name: 'Jamia Millia Islamia', lines: ['MAGENTA'] },
+          // Pink Line
+          { id: 'MAJLIS_PK', name: 'Majlis Park', lines: ['PINK'] },
+          { id: 'SARAI_KAL', name: 'Sarai Kale Khan - Nizamuddin', lines: ['PINK'] },
+          { id: 'SHIV_VIHAR', name: 'Shiv Vihar', lines: ['PINK'] },
+          // Airport Express
+          { id: 'DHAULA_KUAN', name: 'Dhaula Kuan', lines: ['AIRPORT'] },
+          { id: 'AEROCITY', name: 'Delhi Aerocity', lines: ['AIRPORT'] },
+          { id: 'IGI_T3', name: 'IGI Airport (Terminal 3)', lines: ['AIRPORT'] }
+        ],
+        hubs: [
+          { name: 'Rajiv Chowk', code: 'RC' },
+          { name: 'Kashmere Gate', code: 'KTR' },
+          { name: 'New Delhi', code: 'NDLS' },
+          { name: 'Hauz Khas', code: 'HK' },
+          { name: 'IGI Airport (T3)', code: 'IGI_T3' },
+          { name: 'Botanical Garden', code: 'BG' },
+          { name: 'Central Secretariat', code: 'CS' }
+        ],
+        links: [
+          { chain: ['SPB', 'AZP', 'VSD', 'KTR', 'CHNR', 'NDLS', 'RC', 'PATEL', 'CS', 'INA', 'AIIMS', 'GF', 'HK', 'MALV', 'SAKET', 'QUTAB', 'MG_RD', 'MCCG'], line: 'YELLOW', time: 2.4, dist: 2.0 },
+          { chain: ['DW_21', 'JKP_W', 'RG', 'KAROL_B', 'RC', 'MANDI', 'YAM_B', 'AXR_D', 'MAYUR_1', 'N_SEC_18', 'BG', 'N_CITY', 'N_ELEC'], line: 'BLUE', time: 3.1, dist: 2.8 },
+          { chain: ['YAM_B', 'ANAND_V', 'VAISHALI'], line: 'BLUE', time: 4.0, dist: 3.5 },
+          { chain: ['RITHALA', 'NSP', 'IND_LOK', 'KTR', 'WELCOME', 'DILSHAD', 'SHAH_STHAL'], line: 'RED', time: 3.5, dist: 3.1 },
+          { chain: ['KTR', 'MANDI', 'CS', 'KHAN_MKT', 'LAJPAT_N', 'KALKAJI_M', 'BADARPUR', 'RNS_BALLABH'], line: 'VIOLET', time: 3.6, dist: 3.3 },
+          { chain: ['JKP_W', 'TERM_1_IGI', 'IIT', 'HK', 'GREATER_K', 'KALKAJI_M', 'JMI', 'BG'], line: 'MAGENTA', time: 3.8, dist: 3.6 },
+          { chain: ['MAJLIS_PK', 'AZP', 'NSP', 'RG', 'INA', 'LAJPAT_N', 'SARAI_KAL', 'MAYUR_1', 'ANAND_V', 'WELCOME', 'SHIV_VIHAR'], line: 'PINK', time: 4.1, dist: 3.7 },
+          { chain: ['NDLS', 'DHAULA_KUAN', 'AEROCITY', 'IGI_T3', 'DW_21'], line: 'AIRPORT', time: 4.2, dist: 5.5, isFastCorridor: true }
+        ],
+        timings: [
+          { line: 'Yellow Line (Line 2)', border: 'border-yellow-400 bg-yellow-50/70 dark:bg-yellow-950/30', route: 'Samaypur Badli ↔ Millennium City Centre', first: '05:30 AM', last: '11:20 PM', peak: '2–3 mins', normal: '5–7 mins' },
+          { line: 'Blue Line (Line 3 & 4)', border: 'border-blue-400 bg-blue-50/70 dark:bg-blue-950/30', route: 'Dwarka Sec 21 ↔ Noida / Vaishali', first: '05:30 AM', last: '11:15 PM', peak: '2.5–3.5 mins', normal: '5–8 mins' },
+          { line: 'Airport Express (Orange)', border: 'border-orange-400 bg-orange-50/70 dark:bg-orange-950/30', route: 'New Delhi ↔ IGI Airport T3 ↔ Dwarka 21', first: '04:45 AM', last: '11:40 PM', peak: '10 mins', normal: '15 mins' },
+          { line: 'Magenta Line (Line 8)', border: 'border-pink-500 bg-pink-50/70 dark:bg-pink-950/30', route: 'Janakpuri West ↔ Terminal 1 ↔ Botanical Garden', first: '05:40 AM', last: '11:15 PM', peak: '3–5 mins', normal: '7–9 mins' },
+          { line: 'Violet Line (Line 6)', border: 'border-purple-400 bg-purple-50/70 dark:bg-purple-950/30', route: 'Kashmere Gate ↔ Raja Nahar Singh', first: '05:45 AM', last: '11:05 PM', peak: '3.5–5 mins', normal: '6–8 mins' },
+          { line: 'Red & Pink Lines', border: 'border-red-400 bg-red-50/70 dark:bg-red-950/30', route: 'Rithala–Shaheed Sthal / Ring Corridor', first: '05:30 AM', last: '11:10 PM', peak: '3.5–5 mins', normal: '6–9 mins' }
+        ],
+        timingsNotes: [
+          '• Sundays & National Holidays: Most corridors start at 06:00 AM (08:00 AM on select Phase-III sections).',
+          '• Interchange gates close 15 minutes prior to the last connecting train departure.'
+        ],
+        safety: {
+          title: 'Delhi Metro Women Safety',
+          subtitle: '24x7 DMRC, CISF & Delhi Police Direct Helplines',
+          coachBadge: '1st',
+          coachTitle: 'Reserved Ladies Coach (First Coach)',
+          coachDesc: 'The very first coach in the moving direction of every Delhi Metro train is strictly reserved for women commuters. Male entry is punishable with a fine under DMRC rules.',
+          helplines: [
+            { org: 'Delhi Police', tag: '24x7', title: 'Women in Distress Helpline', desc: 'Immediate police dispatch & PCR support', num: '1091', color: 'rose' },
+            { org: 'DCW Delhi', tag: 'Toll Free', title: 'Women Commission Helpline', desc: 'Crisis intervention & legal assistance', num: '181', color: 'pink' },
+            { org: 'DMRC Control', tag: 'Official', title: 'Delhi Metro 24x7 Helpline', desc: 'Coach security, lost items & station help', num: '155370', color: 'blue' },
+            { org: 'CISF Metro', tag: 'Armed Unit', title: 'CISF Metro Security Control', desc: 'Platform & AFC gate security response', num: '155655', color: 'slate' },
+            { org: 'National ERSS', tag: 'All-in-One', title: 'Unified Emergency Number', desc: 'Police, Ambulance & Fire emergency', num: '112', color: 'red' },
+            { org: 'DMRC Special', tag: 'Direct Cell', title: 'Women & Senior Citizen Cell', desc: '+91 8800550490 (Direct Squad)', num: '8800550490', color: 'purple' }
+          ],
+          tips: [
+            { title: '1. Passenger Emergency Alarm (PEA)', desc: 'Pull the red emergency handle near carriage doors to alert the train driver immediately.' },
+            { title: '2. Talkback Unit (PECU)', desc: 'Press the call button inside the coach to speak directly with the Train Operator.' },
+            { title: '3. CISF Women Squads', desc: 'Dedicated female CISF personnel patrol platforms and check ladies coaches at major hubs.' }
+          ]
+        },
+        fare: {
+          title: 'DMRC 2026 Official Fare Slabs',
+          subtitle: 'Revised distance tariffs, Smart Card / NCMC & Sunday discounts.',
+          slabs: [
+            { range: '0 – 2 km', price: '₹11' },
+            { range: '2 – 5 km', price: '₹21' },
+            { range: '5 – 12 km', price: '₹32' },
+            { range: '12 – 21 km', price: '₹43' },
+            { range: '21 – 32 km', price: '₹54' },
+            { range: '> 32 km', price: '₹64' }
+          ],
+          notes: [
+            { style: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200', text: '💳 Smart Card / NCMC Discount: Get 10% off on every ride, plus an extra 10% (20% total) during off-peak hours (before 8 AM, 12 PM–5 PM, and after 9 PM).' },
+            { style: 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200', text: '📅 Sunday & National Holiday Offer: Enjoy a 1-slab discount (capped at ₹54 max) across regular DMRC lines.' },
+            { style: 'bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800 text-orange-900 dark:text-orange-200', text: '✈️ Airport Express Line Tariff: Separate distance slab (₹11 to ₹75 max) for high-speed Airport connectivity.' }
+          ]
+        }
+      },
+
+      mumbai: {
+        brandTitle: 'M-Indicator',
+        brandBadge: 'LOCAL',
+        brandSubtitle: 'Mumbai Suburban Rail & Safety',
+        logoGradient: 'from-sky-600 via-red-600 to-emerald-600',
+        primaryHelpline: '1512',
+        plannerHeading: 'Plan Mumbai Local Journey',
+        hubLabel: 'Major Suburban Junctions:',
+        defaultFrom: 'Churchgate',
+        defaultTo: 'Andheri',
+        placeholderFrom: 'e.g. Churchgate, Dadar, Thane, Vashi...',
+        placeholderTo: 'e.g. Andheri, CSMT, Panvel, Borivali...',
+        stations: [
+          // Western Line (WR)
+          { id: 'CCG', name: 'Churchgate', lines: ['WESTERN'] },
+          { id: 'MEL', name: 'Marine Lines', lines: ['WESTERN'] },
+          { id: 'CYR', name: 'Charni Road', lines: ['WESTERN'] },
+          { id: 'GTR', name: 'Grant Road', lines: ['WESTERN'] },
+          { id: 'MMCT', name: 'Mumbai Central', lines: ['WESTERN'] },
+          { id: 'PL', name: 'Lower Parel', lines: ['WESTERN'] },
+          { id: 'DDR', name: 'Dadar', lines: ['WESTERN', 'CENTRAL'] },
+          { id: 'BA', name: 'Bandra', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'STC', name: 'Santacruz', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'VLP', name: 'Vile Parle', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'ADH', name: 'Andheri', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'JOS', name: 'Jogeshwari', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'GMN', name: 'Goregaon', lines: ['WESTERN', 'HARBOUR'] },
+          { id: 'MDD', name: 'Malad', lines: ['WESTERN'] },
+          { id: 'KILE', name: 'Kandivali', lines: ['WESTERN'] },
+          { id: 'BVI', name: 'Borivali', lines: ['WESTERN'] },
+          { id: 'MIRA', name: 'Mira Road', lines: ['WESTERN'] },
+          { id: 'BYR', name: 'Bhayandar', lines: ['WESTERN'] },
+          { id: 'BSR', name: 'Vasai Road', lines: ['WESTERN'] },
+          { id: 'VR', name: 'Virar', lines: ['WESTERN'] },
+          // Central Line (CR)
+          { id: 'CSMT', name: 'CSMT (Chhatrapati Shivaji Maharaj Terminus)', lines: ['CENTRAL', 'HARBOUR'] },
+          { id: 'BY', name: 'Byculla', lines: ['CENTRAL'] },
+          { id: 'MTN', name: 'Matunga', lines: ['CENTRAL'] },
+          { id: 'SIN', name: 'Sion', lines: ['CENTRAL'] },
+          { id: 'CLA', name: 'Kurla', lines: ['CENTRAL', 'HARBOUR'] },
+          { id: 'GC', name: 'Ghatkopar', lines: ['CENTRAL'] },
+          { id: 'VK', name: 'Vikhroli', lines: ['CENTRAL'] },
+          { id: 'BND', name: 'Bhandup', lines: ['CENTRAL'] },
+          { id: 'MLND', name: 'Mulund', lines: ['CENTRAL'] },
+          { id: 'TNA', name: 'Thane', lines: ['CENTRAL', 'TRANS-HARBOUR'] },
+          { id: 'DI', name: 'Dombivli', lines: ['CENTRAL'] },
+          { id: 'KYN', name: 'Kalyan', lines: ['CENTRAL'] },
+          // Harbour & Trans-Harbour Line (HR)
+          { id: 'VDLR', name: 'Wadala Road', lines: ['HARBOUR'] },
+          { id: 'CMBR', name: 'Chembur', lines: ['HARBOUR'] },
+          { id: 'MNKD', name: 'Mankhurd', lines: ['HARBOUR'] },
+          { id: 'VSH', name: 'Vashi', lines: ['HARBOUR', 'TRANS-HARBOUR'] },
+          { id: 'NEU', name: 'Nerul', lines: ['HARBOUR', 'TRANS-HARBOUR'] },
+          { id: 'BEPR', name: 'Belapur CBD', lines: ['HARBOUR', 'TRANS-HARBOUR'] },
+          { id: 'PNVL', name: 'Panvel', lines: ['HARBOUR', 'TRANS-HARBOUR'] }
+        ],
+        hubs: [
+          { name: 'Dadar', code: 'DDR' },
+          { name: 'Andheri', code: 'ADH' },
+          { name: 'Churchgate', code: 'CCG' },
+          { name: 'CSMT', code: 'CSMT' },
+          { name: 'Kurla', code: 'CLA' },
+          { name: 'Thane', code: 'TNA' },
+          { name: 'Borivali', code: 'BVI' },
+          { name: 'Vashi', code: 'VSH' }
+        ],
+        links: [
+          // Western Slow
+          { chain: ['CCG', 'MEL', 'CYR', 'GTR', 'MMCT', 'PL', 'DDR', 'BA', 'STC', 'VLP', 'ADH', 'JOS', 'GMN', 'MDD', 'KILE', 'BVI', 'MIRA', 'BYR', 'BSR', 'VR'], line: 'WESTERN', time: 3.1, dist: 3.0 },
+          // Western Fast Express skips (Faster time, same distance)
+          { chain: ['CCG', 'MMCT', 'DDR', 'BA', 'ADH', 'BVI', 'BYR', 'BSR', 'VR'], line: 'WESTERN', time: 5.5, dist: 7.4, isFastCorridor: true, label: 'WR Fast Local' },
+          // Central Slow
+          { chain: ['CSMT', 'BY', 'DDR', 'MTN', 'SIN', 'CLA', 'GC', 'VK', 'BND', 'MLND', 'TNA', 'DI', 'KYN'], line: 'CENTRAL', time: 3.8, dist: 4.1 },
+          // Central Fast Express skips
+          { chain: ['CSMT', 'BY', 'DDR', 'CLA', 'GC', 'MLND', 'TNA', 'DI', 'KYN'], line: 'CENTRAL', time: 5.2, dist: 6.5, isFastCorridor: true, label: 'CR Fast Local' },
+          // Harbour Line (CSMT - Panvel & Wadala - Goregaon)
+          { chain: ['CSMT', 'VDLR', 'CLA', 'CMBR', 'MNKD', 'VSH', 'NEU', 'BEPR', 'PNVL'], line: 'HARBOUR', time: 5.2, dist: 5.4 },
+          { chain: ['VDLR', 'BA', 'STC', 'VLP', 'ADH', 'JOS', 'GMN'], line: 'HARBOUR', time: 3.4, dist: 2.9 },
+          // Trans-Harbour Line (Thane - Vashi - Panvel)
+          { chain: ['TNA', 'VSH', 'NEU', 'BEPR', 'PNVL'], line: 'TRANS-HARBOUR', time: 6.8, dist: 7.2 }
+        ],
+        timings: [
+          { line: 'Western Line (WR)', border: 'border-sky-400 bg-sky-50/70 dark:bg-sky-950/30', route: 'Churchgate ↔ Borivali / Virar / Dahanu', first: '04:15 AM', last: '01:00 AM', peak: '3–4 mins', normal: '6–10 mins' },
+          { line: 'Central Line (CR)', border: 'border-red-400 bg-red-50/70 dark:bg-red-950/30', route: 'CSMT ↔ Thane / Kalyan / Karjat / Kasara', first: '04:00 AM', last: '12:45 AM', peak: '3–4 mins', normal: '7–12 mins' },
+          { line: 'Harbour Line (HR)', border: 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30', route: 'CSMT ↔ Wadala ↔ Vashi / Panvel & Goregaon', first: '04:18 AM', last: '12:40 AM', peak: '5–7 mins', normal: '10–15 mins' },
+          { line: 'Trans-Harbour Line', border: 'border-purple-400 bg-purple-50/70 dark:bg-purple-950/30', route: 'Thane ↔ Airoli ↔ Vashi / Nerul / Panvel', first: '04:50 AM', last: '12:05 AM', peak: '8–10 mins', normal: '15–20 mins' },
+          { line: 'AC Local Services (WR & CR)', border: 'border-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/30', route: 'Churchgate–Virar & CSMT–Kalyan Air-Conditioned', first: '05:45 AM', last: '11:30 PM', peak: '15–25 mins', normal: '30–45 mins' },
+          { line: 'Ladies Special Locals', border: 'border-pink-400 bg-pink-50/70 dark:bg-pink-950/30', route: 'Dedicated Peak Hour Women-Only Trains', first: '07:30 AM', last: '08:45 PM', peak: 'Morning & Eve', normal: 'Peak Only' }
+        ],
+        timingsNotes: [
+          '• Sunday Mega Block: Maintenance blocks typically occur on Sundays between 10:30 AM and 03:30 PM on select Slow/Fast lines.',
+          '• Fast Locals skip minor stations (e.g., Marine Lines, Charni Rd, Matunga, Sion) to save 12–20 minutes.'
+        ],
+        safety: {
+          title: 'Mumbai Local Women Safety',
+          subtitle: '24x7 GRP, RPF & Mumbai Police Direct Helplines',
+          coachBadge: '24x7',
+          coachTitle: 'Dedicated Ladies Compartments & Night Escorts',
+          coachDesc: 'Every Mumbai local train has dedicated First & Second Class Ladies compartments. Between 9:00 PM and 6:00 AM, armed GRP/RPF constables are deployed inside ladies coaches for night safety.',
+          helplines: [
+            { org: 'GRP Mumbai', tag: '24x7', title: 'Railway Police Helpline', desc: 'Instant railway station & train police help', num: '1512', color: 'rose' },
+            { org: 'RPF / Railways', tag: 'Toll Free', title: 'Rail Madad & RPF Security', desc: '24x7 train escort & emergency intervention', num: '139', color: 'blue' },
+            { org: 'Mumbai Police', tag: 'City-Wide', title: 'Women Safety Helpline', desc: 'Mumbai Police Nirbhaya Squad response', num: '103', color: 'pink' },
+            { org: 'GRP WhatsApp', tag: 'Direct Desk', title: 'Mumbai GRP Control Desk', desc: '+91 9833331111 (24x7 Emergency)', num: '9833331111', color: 'purple' },
+            { org: 'National ERSS', tag: 'Unified', title: 'All-in-One Emergency', desc: 'Police, Medical Ambulance & Fire', num: '112', color: 'red' },
+            { org: 'RPF Security', tag: 'Direct', title: 'RPF All-India Security', desc: 'Immediate railway security assistance', num: '182', color: 'slate' }
+          ],
+          tips: [
+            { title: '1. Emergency Alarm Chain / Talkback', desc: 'Pull the alarm chain or press the Talkback button (in newer rakes & AC locals) to alert the Guard & Motorman.' },
+            { title: '2. Night Police Escort (9 PM – 6 AM)', desc: 'Board the designated Ladies coach where armed Home Guard / GRP personnel are stationed overnight.' },
+            { title: '3. Smart Card / UTS QR Safety', desc: 'Book tickets via UTS Mobile App to avoid late-night ticket counter queues at isolated exits.' }
+          ]
+        },
+        fare: {
+          title: 'Mumbai Suburban 2026 Fare Chart',
+          subtitle: '2nd Class, 1st Class, and AC Local EMU distance slabs.',
+          slabs: [
+            { range: '1 – 10 km', price: '₹5' },
+            { range: '11 – 20 km', price: '₹10' },
+            { range: '21 – 35 km', price: '₹15' },
+            { range: '36 – 55 km', price: '₹20' },
+            { range: '56 – 70 km', price: '₹25' },
+            { range: '> 70 km', price: '₹30' }
+          ],
+          notes: [
+            { style: 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200', text: '🎟️ 2nd Class vs 1st Class: 2nd Class single journey starts at ₹5 (max ₹30–₹35). 1st Class single tickets range from ₹25 to ₹170 depending on distance.' },
+            { style: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200', text: '❄️ AC Local EMU Fare: Single journey AC tickets range from ₹35 (short distance) up to ₹185+ (Churchgate–Virar / CSMT–Kalyan).' },
+            { style: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200', text: '📅 Monthly Season Ticket (MST) Pass: Daily commuters save up to 70% with a Monthly or Quarterly Pass (e.g., ₹100–₹215/month for 2nd Class).' }
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // APPLICATION STATE & GRAPH BUILDER
+    // =========================================================================
+
+    let activeCity = 'delhi';
+    let graph = {};
+    let currentResults = { fastest: null, cheapest: null, activeTab: 'fastest' };
+
+    function buildGraphForCity(cityKey) {
+      graph = {};
+      const config = CITY_CONFIG[cityKey];
+
+      config.links.forEach(linkObj => {
+        const ids = linkObj.chain;
+        for (let i = 0; i < ids.length - 1; i++) {
+          const u = ids[i];
+          const v = ids[i + 1];
+          if (!graph[u]) graph[u] = [];
+          if (!graph[v]) graph[v] = [];
+
+          const edgeData = {
+            time: linkObj.time,
+            line: linkObj.line,
+            dist: linkObj.dist,
+            isFastCorridor: !!linkObj.isFastCorridor,
+            label: linkObj.label || null
+          };
+
+          graph[u].push({ to: v, ...edgeData });
+          graph[v].push({ to: u, ...edgeData });
+        }
+      });
+    }
+
+    // =========================================================================
+    // FARE COMPUTATION ENGINE (CITY-SPECIFIC 2026 SLABS)
+    // =========================================================================
+
+    function computeFare(cityKey, distKm, usedFastCorridor) {
+      if (cityKey === 'delhi') {
+        if (usedFastCorridor) {
+          // Airport Express Line
+          if (distKm <= 5) return { primary: 20, secondary: 18, secondaryLabel: 'Smart Card', extra: 16, extraLabel: 'Off-Peak' };
+          if (distKm <= 12) return { primary: 40, secondary: 36, secondaryLabel: 'Smart Card', extra: 32, extraLabel: 'Off-Peak' };
+          if (distKm <= 20) return { primary: 60, secondary: 54, secondaryLabel: 'Smart Card', extra: 48, extraLabel: 'Off-Peak' };
+          return { primary: 75, secondary: 68, secondaryLabel: 'Smart Card', extra: 60, extraLabel: 'Off-Peak' };
+        }
+        let token = 11;
+        if (distKm <= 2) token = 11;
+        else if (distKm <= 5) token = 21;
+        else if (distKm <= 12) token = 32;
+        else if (distKm <= 21) token = 43;
+        else if (distKm <= 32) token = 54;
+        else token = 64;
+
+        const smartCard = Math.max(10, Math.round(token * 0.9));
+        const offPeak = Math.max(9, Math.round(token * 0.8));
+        return {
+          primary: token,
+          primaryLabel: 'Token Fare',
+          secondary: smartCard,
+          secondaryLabel: 'Smart Card',
+          extra: offPeak,
+          extraLabel: 'Off-Peak'
+        };
+      } else {
+        // Mumbai Suburban Local Fares (2nd Class, 1st Class, AC Local)
+        let secondClass = 5;
+        let firstClass = 25;
+        let acLocal = 35;
+
+        if (distKm <= 10) {
+          secondClass = 5; firstClass = 25; acLocal = 35;
+        } else if (distKm <= 20) {
+          secondClass = 10; firstClass = 55; acLocal = 70;
+        } else if (distKm <= 35) {
+          secondClass = 15; firstClass = 95; acLocal = 115;
+        } else if (distKm <= 55) {
+          secondClass = 20; firstClass = 135; acLocal = 160;
+        } else {
+          secondClass = 25; firstClass = 165; acLocal = 185;
+        }
+
+        return {
+          primary: secondClass,
+          primaryLabel: '2nd Class',
+          secondary: firstClass,
+          secondaryLabel: '1st Class',
+          extra: acLocal,
+          extraLabel: 'AC Local'
+        };
+      }
+    }
+
+    // =========================================================================
+    // SHORTEST/FASTEST VS CHEAPEST DIJKSTRA ROUTING ENGINE
+    // =========================================================================
+
+    function calculateRoute(startId, targetId, mode = 'fastest') {
+      const distances = {};
+      const previous = {};
+      const edgeUsed = {};
+      const nodes = new Set();
+
+      for (const node in graph) {
+        distances[node] = Infinity;
+        nodes.add(node);
+      }
+      if (!nodes.has(startId) || !nodes.has(targetId)) return null;
+
+      distances[startId] = 0;
+
+      while (nodes.size > 0) {
+        let closestNode = null;
+        for (const node of nodes) {
+          if (closestNode === null || distances[node] < distances[closestNode]) {
+            closestNode = node;
+          }
+        }
+
+        if (distances[closestNode] === Infinity || closestNode === targetId) break;
+        nodes.delete(closestNode);
+
+        const currentEdge = edgeUsed[closestNode];
+        const currentLine = currentEdge ? currentEdge.line : null;
+
+        for (const edge of graph[closestNode]) {
+          if (!nodes.has(edge.to)) continue;
+
+          let weight = 0;
+          if (mode === 'fastest') {
+            weight = edge.time;
+            if (currentLine && currentLine !== edge.line) {
+              weight += 5.5; // Interchange platform transfer time
+            }
+          } else {
+            // Cheapest mode minimizes distance & avoids premium lines (like Delhi Airport Express)
+            weight = edge.dist;
+            if (activeCity === 'delhi' && edge.isFastCorridor) {
+              weight += 30; // Heavily penalize Airport Express in Cheapest mode
+            }
+            if (currentLine && currentLine !== edge.line) {
+              weight += 0.8;
+            }
+          }
+
+          const alt = distances[closestNode] + weight;
+          if (alt < distances[edge.to]) {
+            distances[edge.to] = alt;
+            previous[edge.to] = closestNode;
+            edgeUsed[edge.to] = edge;
+          }
+        }
+      }
+
+      const path = [];
+      const edges = [];
+      let curr = targetId;
+
+      if (!previous[curr] && curr !== startId) return null;
+
+      while (curr) {
+        path.unshift(curr);
+        if (edgeUsed[curr]) edges.unshift(edgeUsed[curr]);
+        curr = previous[curr];
+      }
+
+      let totalMinutes = 0;
+      let totalDist = 0;
+      let interchanges = 0;
+      let usedFastCorridor = false;
+      let lastLine = null;
+
+      edges.forEach(e => {
+        totalMinutes += e.time;
+        totalDist += e.dist;
+        if (e.isFastCorridor) usedFastCorridor = true;
+        if (lastLine && lastLine !== e.line) {
+          interchanges++;
+          totalMinutes += 5.0;
+        }
+        lastLine = e.line;
+      });
+
+      const fareInfo = computeFare(activeCity, totalDist, usedFastCorridor);
+
+      return {
+        path,
+        edges,
+        totalTime: Math.round(totalMinutes),
+        totalDist: Math.round(totalDist * 10) / 10,
+        stopsCount: path.length - 1,
+        interchanges,
+        fareInfo,
+        usedFastCorridor
+      };
+    }
+
+    // =========================================================================
+    // UI RENDERING & CITY SWITCHING
+    // =========================================================================
+
+    const fromInput = document.getElementById('fromStationInput');
+    const toInput = document.getElementById('toStationInput');
+    const fromSuggestions = document.getElementById('fromSuggestions');
+    const toSuggestions = document.getElementById('toSuggestions');
+    const quickPills = document.getElementById('quickPills');
+    const resultsSection = document.getElementById('resultsSection');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorMessage = document.getElementById('errorMessage');
+
+    function getStation(id) {
+      return CITY_CONFIG[activeCity].stations.find(s => s.id === id);
+    }
+
+    function getStationName(id) {
+      const s = getStation(id);
+      return s ? s.name : id;
+    }
+
+    function findStationByQuery(query) {
+      if (!query) return null;
+      const q = query.trim().toLowerCase();
+      const list = CITY_CONFIG[activeCity].stations;
+      let found = list.find(s => s.id.toLowerCase() === q);
+      if (found) return found;
+      found = list.find(s => s.name.toLowerCase() === q);
+      if (found) return found;
+      return list.find(s => s.name.toLowerCase().includes(q));
+    }
+
+    function getLineBadgeClasses(line) {
+      const map = {
+        // Delhi Lines
+        YELLOW: 'bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
+        BLUE: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+        RED: 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+        VIOLET: 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
+        MAGENTA: 'bg-pink-100 text-pink-800 border-pink-300 dark:bg-pink-950 dark:text-pink-300 dark:border-pink-800',
+        PINK: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800',
+        AIRPORT: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
+        // Mumbai Lines
+        WESTERN: 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
+        CENTRAL: 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+        HARBOUR: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800',
+        'TRANS-HARBOUR': 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800'
+      };
+      return map[line] || 'bg-slate-100 text-slate-700 border-slate-300';
+    }
+
+    function switchCity(cityKey) {
+      activeCity = cityKey;
+      const cfg = CITY_CONFIG[cityKey];
+
+      // Update Top Switcher Buttons
+      const btnDelhi = document.getElementById('cityBtnDelhi');
+      const btnMumbai = document.getElementById('cityBtnMumbai');
+
+      if (cityKey === 'delhi') {
+        btnDelhi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm';
+        btnMumbai.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      } else {
+        btnMumbai.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-400 shadow-sm';
+        btnDelhi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      }
+
+      // Update Header Branding
+      document.getElementById('appBrandTitle').textContent = cfg.brandTitle;
+      document.getElementById('appBrandBadge').textContent = cfg.brandBadge;
+      document.getElementById('appBrandSubtitle').textContent = cfg.brandSubtitle;
+      document.getElementById('brandLogoBox').className = `w-9 h-9 rounded-xl bg-gradient-to-tr ${cfg.logoGradient} flex items-center justify-center text-white shadow-md shrink-0 transition-all duration-300`;
+      document.getElementById('headerHelplineBadge').textContent = cfg.primaryHelpline;
+
+      // Update Planner UI
+      document.getElementById('plannerHeading').innerHTML = `<i data-lucide="compass" class="w-4 h-4 text-blue-600"></i> ${cfg.plannerHeading}`;
+      document.getElementById('hubLabel').textContent = cfg.hubLabel;
+      fromInput.placeholder = cfg.placeholderFrom;
+      toInput.placeholder = cfg.placeholderTo;
+
+      // Build Network Graph
+      buildGraphForCity(cityKey);
+
+      // Render Popular Hubs
+      quickPills.innerHTML = '';
+      cfg.hubs.forEach(hub => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95';
+        btn.textContent = hub.name;
+        btn.onclick = () => {
+          if (!fromInput.value) {
+            fromInput.value = hub.name;
+            toInput.focus();
+          } else if (!toInput.value && fromInput.value !== hub.name) {
+            toInput.value = hub.name;
+            triggerRouteSearch();
+          } else {
+            toInput.value = hub.name;
+            triggerRouteSearch();
+          }
+        };
+        quickPills.appendChild(btn);
+      });
+
+      // Render Safety Tab, Timings Tab, and Fare Tab for selected city
+      renderSafetyView(cfg.safety);
+      renderTimingsView(cfg);
+      renderFareView(cfg.fare);
+
+      // Load Default Sample Route for instant usability
+      fromInput.value = cfg.defaultFrom;
+      toInput.value = cfg.defaultTo;
+      triggerRouteSearch();
+
+      lucide.createIcons();
+    }
+
+    function renderSafetyView(safetyData) {
+      document.getElementById('safetyHeroTitle').textContent = safetyData.title;
+      document.getElementById('safetyHeroSubtitle').textContent = safetyData.subtitle;
+
+      document.getElementById('safetyCoachNotice').innerHTML = `
+        <div class="w-10 h-10 rounded-xl bg-pink-600 text-white flex items-center justify-center shrink-0 mt-0.5 font-black text-xs">
+          ${safetyData.coachBadge}
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-bold text-pink-900 dark:text-pink-200 text-sm">${safetyData.coachTitle}</h4>
+          <p class="text-xs text-pink-800 dark:text-pink-300 leading-relaxed">${safetyData.coachDesc}</p>
+        </div>
+      `;
+
+      const grid = document.getElementById('safetyHelplinesGrid');
+      grid.innerHTML = '';
+      safetyData.helplines.forEach(h => {
+        const a = document.createElement('a');
+        a.href = `tel:${h.num}`;
+        a.className = 'group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-600 hover:shadow-md transition flex items-center justify-between';
+        a.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wide">${h.org}</span>
+              <span class="text-[10px] bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 px-1.5 py-0.5 rounded font-bold">${h.tag}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">${h.title}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${h.desc}</p>
+          </div>
+          <div class="px-3 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/70 group-hover:bg-rose-600 group-hover:text-white text-rose-600 dark:text-rose-300 flex items-center justify-center transition shrink-0 ml-3 font-black text-xs sm:text-sm font-mono">
+            ${h.num.length > 6 ? '<i data-lucide="phone-call" class="w-5 h-5"></i>' : h.num}
+          </div>
+        `;
+        grid.appendChild(a);
+      });
+
+      document.getElementById('safetyTipsBox').innerHTML = `
+        <h4 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-500"></i> Emergency Action Protocol Inside Moving Trains
+        </h4>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300">
+          ${safetyData.tips.map(t => `
+            <div class="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-100 dark:border-slate-700/60">
+              <span class="font-bold text-slate-900 dark:text-white block mb-1">${t.title}</span>
+              ${t.desc}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderTimingsView(cfg) {
+      const container = document.getElementById('timingsContainer');
+      container.innerHTML = '';
+      cfg.timings.forEach(t => {
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl border-2 ${t.border} space-y-2`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-slate-900 dark:text-white text-xs">${t.line}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-sm">Daily</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 font-medium">${t.route}</p>
+          <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
+            <div>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400 block uppercase font-bold">First Train</span>
+              <span class="font-mono font-bold text-emerald-700 dark:text-emerald-400">${t.first}</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400 block uppercase font-bold">Last Train</span>
+              <span class="font-mono font-bold text-rose-700 dark:text-rose-400">${t.last}</span>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 flex justify-between pt-1">
+            <span>Peak Freq: <strong class="text-slate-700 dark:text-slate-200">${t.peak}</strong></span>
+            <span>Off-Peak: <strong class="text-slate-700 dark:text-slate-200">${t.normal}</strong></span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('timingsNotes').innerHTML = `
+        <p class="font-bold text-slate-800 dark:text-white">💡 Operational Notes:</p>
+        ${cfg.timingsNotes.map(n => `<p>${n}</p>`).join('')}
+      `;
+    }
+
+    function renderFareView(fareData) {
+      document.getElementById('fareTitle').innerHTML = `<i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i> ${fareData.title}`;
+      document.getElementById('fareSubtitle').textContent = fareData.subtitle;
+
+      const grid = document.getElementById('fareSlabsGrid');
+      grid.innerHTML = fareData.slabs.map(s => `
+        <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">${s.range}</div>
+          <div class="text-lg font-black text-slate-900 dark:text-white font-mono mt-0.5">${s.price}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('fareNotesContainer').innerHTML = fareData.notes.map(n => `
+        <div class="p-3.5 rounded-xl border ${n.style} font-medium leading-relaxed">${n.text}</div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // AUTOCOMPLETE & SEARCH CONTROLS
+    // =========================================================================
+
+    function clearInput(which) {
+      if (which === 'from') {
+        fromInput.value = '';
+        fromInput.focus();
+      } else {
+        toInput.value = '';
+        toInput.focus();
+      }
+    }
+
+    function setupAutocomplete(inputEl, dropdownEl) {
+      function showList() {
+        const val = inputEl.value.trim().toLowerCase();
+        dropdownEl.innerHTML = '';
+        const list = CITY_CONFIG[activeCity].stations;
+        const filtered = val.length === 0
+          ? list.slice(0, 10)
+          : list.filter(s => s.name.toLowerCase().includes(val) || s.id.toLowerCase().includes(val));
+
+        if (filtered.length === 0) {
+          dropdownEl.classList.add('hidden');
+          return;
+        }
+
+        filtered.slice(0, 10).forEach(s => {
+          const li = document.createElement('li');
+          const badges = s.lines.map(l => `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${getLineBadgeClasses(l)}">${l}</span>`).join(' ');
+          li.className = 'px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer flex items-center justify-between transition border-b border-slate-50 dark:border-slate-700/50 last:border-0';
+          li.innerHTML = `
+            <div class="flex items-center gap-2">
+              <i data-lucide="train-front" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span class="text-slate-800 dark:text-slate-100 font-semibold">${s.name}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0 ml-2">${badges}</div>
+          `;
+          li.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            inputEl.value = s.name;
+            dropdownEl.classList.add('hidden');
+            if (fromInput.value && toInput.value) triggerRouteSearch();
+          });
+          dropdownEl.appendChild(li);
+        });
+
+        dropdownEl.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      inputEl.addEventListener('input', showList);
+      inputEl.addEventListener('focus', showList);
+      inputEl.addEventListener('blur', () => {
+        setTimeout(() => dropdownEl.classList.add('hidden'), 180);
+      });
+    }
+
+    setupAutocomplete(fromInput, fromSuggestions);
+    setupAutocomplete(toInput, toSuggestions);
+
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const temp = fromInput.value;
+      fromInput.value = toInput.value;
+      toInput.value = temp;
+      if (fromInput.value && toInput.value) triggerRouteSearch();
+    });
+
+    document.getElementById('findRouteBtn').addEventListener('click', triggerRouteSearch);
+
+    function showError(msg) {
+      errorBanner.classList.remove('hidden');
+      errorMessage.textContent = msg;
+      resultsSection.classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function triggerRouteSearch() {
+      errorBanner.classList.add('hidden');
+      const fromVal = fromInput.value.trim();
+      const toVal = toInput.value.trim();
+
+      if (!fromVal || !toVal) {
+        showError('Please enter both Source and Destination stations.');
+        return;
+      }
+
+      const start = findStationByQuery(fromVal);
+      const dest = findStationByQuery(toVal);
+
+      if (!start) {
+        showError(`Station "${fromVal}" not found in ${activeCity === 'delhi' ? 'Delhi Metro' : 'Mumbai Local'}. Pick a station from the dropdown.`);
+        return;
+      }
+      if (!dest) {
+        showError(`Station "${toVal}" not found in ${activeCity === 'delhi' ? 'Delhi Metro' : 'Mumbai Local'}. Pick a station from the dropdown.`);
+        return;
+      }
+      if (start.id === dest.id) {
+        showError('Source and Destination stations cannot be the same.');
+        return;
+      }
+
+      const fastest = calculateRoute(start.id, dest.id, 'fastest');
+      const cheapest = calculateRoute(start.id, dest.id, 'cheapest');
+
+      if (!fastest || !cheapest) {
+        showError('No direct or connecting rail route found between these stations.');
+        return;
+      }
+
+      currentResults.fastest = fastest;
+      currentResults.cheapest = cheapest;
+
+      document.getElementById('previewFastestTime').textContent = `~${fastest.totalTime} mins`;
+      document.getElementById('previewFastestStops').textContent = fastest.stopsCount;
+      document.getElementById('previewFastestInterchanges').textContent = fastest.interchanges;
+      document.getElementById('previewFastestFare').textContent = `₹${fastest.fareInfo.primary}`;
+
+      document.getElementById('previewCheapestFare').textContent = `₹${cheapest.fareInfo.primary}`;
+      document.getElementById('previewCheapestStops').textContent = cheapest.stopsCount;
+      document.getElementById('previewCheapestTime').textContent = `~${cheapest.totalTime} mins`;
+      document.getElementById('previewCheapestInterchanges').textContent = cheapest.interchanges;
+
+      resultsSection.classList.remove('hidden');
+      selectRouteTab(currentResults.activeTab);
+    }
+
+    function selectRouteTab(tab) {
+      currentResults.activeTab = tab;
+      const tabFastest = document.getElementById('tabFastest');
+      const tabCheapest = document.getElementById('tabCheapest');
+      const cardFastest = document.getElementById('cardFastestPreview');
+      const cardCheapest = document.getElementById('cardCheapestPreview');
+
+      if (tab === 'fastest') {
+        tabFastest.className = 'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold';
+        tabCheapest.className = 'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 font-medium';
+        cardFastest.className = 'cursor-pointer p-4 rounded-2xl border-2 border-blue-600 ring-2 ring-blue-600/10 transition-all bg-white dark:bg-slate-900 relative shadow-sm';
+        cardCheapest.className = 'cursor-pointer p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 transition-all bg-white dark:bg-slate-900 relative';
+        renderRouteDetails(
+          currentResults.fastest,
+          '⚡ Fastest Route',
+          activeCity === 'delhi' ? 'Prioritizes minimal travel time & express lines' : 'Utilizes Fast Local corridors to minimize travel time'
+        );
+      } else {
+        tabCheapest.className = 'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-400 shadow-sm font-bold';
+        tabFastest.className = 'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 font-medium';
+        cardCheapest.className = 'cursor-pointer p-4 rounded-2xl border-2 border-emerald-500 ring-2 ring-emerald-500/10 transition-all bg-white dark:bg-slate-900 relative shadow-sm';
+        cardFastest.className = 'cursor-pointer p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 transition-all bg-white dark:bg-slate-900 relative';
+        renderRouteDetails(
+          currentResults.cheapest,
+          '💰 Cheapest Route',
+          activeCity === 'delhi' ? 'Avoids high-tariff Airport Express slabs' : 'Standard 2nd Class economical suburban route'
+        );
+      }
+      lucide.createIcons();
+    }
+
+    function renderRouteDetails(routeData, badgeTitle, subtitle) {
+      const container = document.getElementById('routeDetailContainer');
+      if (!routeData) return;
+
+      const originName = getStationName(routeData.path[0]);
+      const destName = getStationName(routeData.path[routeData.path.length - 1]);
+      const f = routeData.fareInfo;
+
+      const coachNote = activeCity === 'delhi'
+        ? 'Reminder: 1st coach in moving direction is reserved for ladies.'
+        : 'Reminder: Dedicated Ladies compartments available; armed GRP escort after 9 PM.';
+
+      let html = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-900 dark:text-white">${badgeTitle}</span>
+              <span class="text-xs text-slate-400">•</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">${subtitle}</span>
+            </div>
+            <h4 class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">${originName} <span class="text-slate-400">→</span> ${destName}</h4>
+          </div>
+          
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+              <div class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">${f.primaryLabel}</div>
+              <div class="text-base font-extrabold text-slate-900 dark:text-white font-mono">₹${f.primary}</div>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-center">
+              <div class="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400">${f.secondaryLabel}</div>
+              <div class="text-base font-extrabold text-emerald-800 dark:text-emerald-300 font-mono">₹${f.secondary}</div>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-center">
+              <div class="text-[10px] uppercase font-bold text-blue-700 dark:text-blue-400">${f.extraLabel}</div>
+              <div class="text-base font-extrabold text-blue-800 dark:text-blue-300 font-mono">₹${f.extra}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 p-3 bg-slate-50 dark:bg-slate-800/70 rounded-xl text-center text-xs">
+          <div>
+            <span class="text-slate-400 block text-[11px]">Est. Time</span>
+            <span class="font-bold text-slate-800 dark:text-white text-sm font-mono">~${routeData.totalTime} mins</span>
+          </div>
+          <div class="border-x border-slate-200 dark:border-slate-700">
+            <span class="text-slate-400 block text-[11px]">Distance</span>
+            <span class="font-bold text-slate-800 dark:text-white text-sm font-mono">${routeData.totalDist} km</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block text-[11px]">Hops / Stops</span>
+            <span class="font-bold text-slate-800 dark:text-white text-sm font-mono">${routeData.stopsCount} stops</span>
+          </div>
+        </div>
+
+        <div class="space-y-4 pt-1">
+          <div class="flex items-center justify-between">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="list-ordered" class="w-4 h-4 text-blue-600"></i> Step-By-Step Directions
+            </h5>
+            <button onclick="shareRouteSummary()" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Copy Route
+            </button>
+          </div>
+          <div class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
+      `;
+
+      let currentLine = null;
+      for (let i = 0; i < routeData.edges.length; i++) {
+        const edge = routeData.edges[i];
+        const fromStnName = getStationName(routeData.path[i]);
+        const toStnName = getStationName(routeData.path[i + 1]);
+        const lineBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${getLineBadgeClasses(edge.line)}">${edge.label || edge.line + ' Line'}</span>`;
+
+        if (i === 0) {
+          currentLine = edge.line;
+          html += `
+            <div class="relative">
+              <span class="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900"></span>
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900 dark:text-white text-sm">${fromStnName}</span>
+                  ${lineBadge}
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300">Board train on <strong>${edge.line} Line</strong> towards <strong>${toStnName}</strong>.</p>
+                <p class="text-[11px] text-pink-600 dark:text-pink-400 font-semibold flex items-center gap-1">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ${coachNote}
+                </p>
+              </div>
+            </div>
+          `;
+        } else if (currentLine !== edge.line) {
+          html += `
+            <div class="relative my-2">
+              <span class="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-amber-500 ring-4 ring-white dark:ring-slate-900"></span>
+              <div class="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl space-y-1">
+                <div class="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300 text-xs">
+                  <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-700 dark:text-amber-400"></i>
+                  <span>Change Line at ${fromStnName} (~5 min footbridge/concourse walk)</span>
+                </div>
+                <p class="text-[11px] text-amber-800 dark:text-amber-200">
+                  Switch to <strong>${edge.line} Line</strong> platform towards <strong>${toStnName}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div class="relative">
+              <span class="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-blue-500 ring-4 ring-white dark:ring-slate-900"></span>
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900 dark:text-white text-sm">${fromStnName}</span>
+                  ${lineBadge}
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300">Board connecting train towards <strong>${toStnName}</strong>.</p>
+              </div>
+            </div>
+          `;
+          currentLine = edge.line;
+        }
+
+        if (i === routeData.edges.length - 1) {
+          html += `
+            <div class="relative">
+              <span class="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-rose-500 ring-4 ring-white dark:ring-slate-900"></span>
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-900 dark:text-white text-sm">${destName}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Destination</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300">Alight at destination. Total ${routeData.stopsCount} stops with ${routeData.interchanges} line interchange${routeData.interchanges === 1 ? '' : 's'}.</p>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      html += `
+          </div>
+        </div>
+
+        <details class="group border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/40">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between select-none">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i> View all ${routeData.path.length} station stops in sequence
+            </span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap gap-1.5 text-xs font-medium">
+            ${routeData.path.map((stnId, idx) => {
+              const name = getStationName(stnId);
+              const isStart = idx === 0;
+              const isEnd = idx === routeData.path.length - 1;
+              const badgeClass = isStart
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold'
+                : isEnd
+                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold'
+                  : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+              return `<span class="px-2 py-1 rounded-lg ${badgeClass}">${idx + 1}. ${name}</span>`;
+            }).join('')}
+          </div>
+        </details>
+      `;
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // NAVIGATION, DARK MODE, CLIPBOARD & PWA INSTALL
+    // =========================================================================
+
+    function switchTab(tabName) {
+      const views = {
+        route: document.getElementById('viewRoute'),
+        safety: document.getElementById('viewSafety'),
+        timings: document.getElementById('viewTimings'),
+        fare: document.getElementById('viewFare')
+      };
+      const buttons = {
+        route: document.getElementById('navBtnRoute'),
+        safety: document.getElementById('navBtnSafety'),
+        timings: document.getElementById('navBtnTimings'),
+        fare: document.getElementById('navBtnFare')
+      };
+
+      Object.keys(views).forEach(key => {
+        if (key === tabName) {
+          views[key].classList.remove('hidden');
+          buttons[key].className = 'flex flex-col items-center justify-center gap-1 text-blue-600 dark:text-blue-400 font-bold transition';
+        } else {
+          views[key].classList.add('hidden');
+          buttons[key].className = 'flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleDarkMode() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      document.getElementById('themeIconMoon').classList.toggle('hidden', isDark);
+      document.getElementById('themeIconSun').classList.toggle('hidden', !isDark);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      box.classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function shareRouteSummary() {
+      const r = currentResults[currentResults.activeTab];
+      if (!r) return;
+      const cityLabel = activeCity === 'delhi' ? 'Delhi Metro (D-Indicator)' : 'Mumbai Local (M-Indicator)';
+      const from = getStationName(r.path[0]);
+      const to = getStationName(r.path[r.path.length - 1]);
+      const text = `${cityLabel}: ${from} to ${to} | ~${r.totalTime} mins | Fare: ₹${r.fareInfo.primary} (${r.stopsCount} stops, ${r.interchanges} change).`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Route summary copied to share!');
+    }
+
+    // PWA Install Prompt
+    let deferredPrompt;
+    const installBtn = document.getElementById('installPwaBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBtn.classList.add('hidden');
+        deferredPrompt = null;
+      }
+    });
+
+    // Service Worker for Offline App Mode
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        const swBlob = new Blob([`
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+          self.addEventListener('fetch', (e) => {
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      });
+    }
+
+    // Initialize App on Delhi Metro by default
+    window.addEventListener('DOMContentLoaded', () => {
+      switchCity('delhi');
+    });
+  </script>
+</body>
+</html>
